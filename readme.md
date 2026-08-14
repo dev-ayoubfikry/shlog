@@ -1,34 +1,39 @@
 # shlog
 
-A lightweight command-line tool for logging and managing shell commands.
+A lightweight, fast, and local command history manager for Linux.
 
-`shlog` integrates with **Zsh** and **Bash** to automatically record executed commands in a local SQLite database. It provides a simple CLI for browsing, searching, ignoring, and deleting command history.
+`shlog` records the shell commands you actually execute and provides a simple CLI to **list, search, delete, and ignore** commands.
 
-The goal is simple: **keep a searchable history of the commands you actually use, without relying only on the shell's history.**
+Unlike traditional shell history, `shlog` stores useful metadata alongside each command and gives you flexible ways to search and manage your command history.
 
-## Features
+> Built with Rust and SQLite. No account, cloud service, or external database required.
 
-* 📝 Automatically log shell commands
+## ✨ Features
+
+* 📝 Automatically log executed shell commands
 * 📋 List recent commands
 * 🔍 Search commands using regular expressions
-* 📅 Filter commands by date
-* 🚫 Ignore unwanted commands or patterns
-* 🗑️ Delete old commands
-* 💥 Wipe the entire command database
-* 💾 Local SQLite storage
+* ⏱️ Filter commands by time
+* 🔢 Limit the number of results
+* 🗑️ Delete commands by pattern
+* ⏪ Delete the last N matching commands
+* 🚫 Ignore commands using patterns
+* 💾 Local SQLite database
 * 🐚 Zsh and Bash integration
 * ⚡ Lightweight Rust CLI
-* 🔒 No external service or account required
+* 🔒 Fully local — your command history stays on your machine
 
-## Dependencies
+---
+
+## 📦 Requirements
 
 ### Runtime
 
 * Linux
-* SQLite
 * Zsh or Bash
+* SQLite
 
-### Build
+### Building from source
 
 * Rust
 * Cargo
@@ -39,29 +44,28 @@ The goal is simple: **keep a searchable history of the commands you actually use
 * **Rust** — CLI and application logic
 * **rusqlite** — SQLite database access
 * **SQLite** — local command storage
-* **Bash** — installation script
+* **Bash / Zsh** — shell integration
 
-## Installation
+---
 
-The easiest way to install `shlog` is with the included installation script.
+# 🚀 Installation
 
 <details>
-    <summary>
-        <strong>Quick installation</strong>
-    </summary>
-    Clone the repository:
+<summary><strong>Quick Installation</strong></summary>
 
+Clone the repository:
+    
 ```bash
-git clone https://github.com/dev-ayoubfikry/shlog.git
-cd shlog
+    git clone https://github.com/dev-ayoubfikry/shlog.git
+    cd shlog
 ```
-
+    
 Run the installer:
 
 ```bash
 ./install.sh
 ```
-
+    
 If the script isn't executable:
 
 ```bash
@@ -69,21 +73,24 @@ chmod +x install.sh
 ./install.sh
 ```
 
-The installer will:
+The installer:
 
-1. Build `shlog` in release mode.
-2. Install the binary to `/usr/local/bin/shlog`.
-3. Detect your current shell.
-4. Add the appropriate shell integration to `~/.zshrc` or `~/.bashrc`.
-5. Prevent duplicate hooks from being added.
+1. Builds `shlog` in release mode.
+2. Installs the binary to `/usr/local/bin/shlog`.
+3. Detects your current shell.
+4. Configures the appropriate shell integration.
+5. Adds the integration to `~/.zshrc` or `~/.bashrc`.
+6. Prevents duplicate shell hooks.
 
-After installation, restart your terminal or reload your shell:
+After installation, restart your terminal or reload your shell configuration.
+
+For Zsh:
 
 ```bash
 source ~/.zshrc
 ```
 
-or:
+For Bash:
 
 ```bash
 source ~/.bashrc
@@ -95,12 +102,13 @@ Verify the installation:
 shlog --help
 ```
 
+
 </details>
 
 <details>
-<summary><strong>Manual installation</strong></summary>
+<summary><strong>Manual Installation</strong></summary>
 
-Build `shlog` from source:
+Build the project:
 
 ```bash
 cargo build --release
@@ -112,17 +120,17 @@ Install the binary:
 sudo install -m 755 target/release/shlog /usr/local/bin/shlog
 ```
 
-Then add the shell integration manually.
+Then configure your shell integration.
 
 ### Zsh
 
-Add this to `~/.zshrc`:
+Add the following to `~/.zshrc`:
 
 ```zsh
 eval "$(shlog init zsh)"
 ```
 
-Then reload Zsh:
+Reload Zsh:
 
 ```bash
 source ~/.zshrc
@@ -130,175 +138,277 @@ source ~/.zshrc
 
 ### Bash
 
-Add this to `~/.bashrc`:
+Add the following to `~/.bashrc`:
 
 ```bash
 eval "$(shlog init bash)"
 ```
 
-Then reload Bash:
+Reload Bash:
 
 ```bash
 source ~/.bashrc
 ```
 
-Verify the installation:
-
-```bash
-shlog --help
-```
-
 </details>
 
+---
 
-## Shell Integration
+# 🐚 Shell Integration
 
-Once installed, `shlog` automatically hooks into your shell.
+`shlog` integrates directly with your shell to automatically capture executed commands.
 
-For Zsh, `shlog` uses shell hooks to capture commands before and after execution.
+### Zsh
 
-For Bash, `shlog` uses `PROMPT_COMMAND` to capture executed commands.
+`shlog` uses Zsh shell hooks to capture commands before and after execution.
 
-The shell integration collects information such as:
+### Bash
+
+`shlog` uses `PROMPT_COMMAND` to capture executed commands.
+
+For each command, `shlog` can record:
 
 ```text
 command
+timestamp
 working directory
 exit code
 hostname
 shell
-timestamp
 ```
 
-The command is then stored locally in SQLite unless it matches an ignored pattern.
+Commands matching an ignored pattern are skipped before they are stored.
 
-## Commands
+---
 
-### List commands
+# 📋 Commands
 
-Show all logged commands:
+## List
 
-shlog list --all
+Display the most recent commands.
 
-Limit results
+### List recent commands
 
-Use --limit to specify how many commands to display (default: 20):
+By default, `shlog list` displays the **last 50 commands**:
 
-shlog list --limit 50
-Show all commands
+```bash
+shlog list
+```
 
+### Filter by time
 
-Filter by time
-
-Use --time to show commands logged within a specific period.
+Use `--time` to show commands from a specific period.
 
 Supported units:
 
-m — minutes
-h — hours
-d — days
+| Unit | Meaning | Example |
+| ---- | ------- | ------- |
+| `m`  | Minutes | `3m`    |
+| `h`  | Hours   | `5h`    |
+| `d`  | Days    | `2d`    |
 
-For example:
+Examples:
 
-shlog list --time 30m
-shlog list --time 6h
-shlog list --time 3d
+```bash
+shlog list --time 3m
+```
 
-You can combine --time with --limit:
+```bash
+shlog list --time 5h
+```
 
-shlog list --time 3d --limit 50
+```bash
+shlog list --time 2d
+```
 
-Or with --all:
+### Limit results
 
-shlog list --time 3d --all
-Search commands
+Use `--limit` to control the number of commands displayed:
 
-Search logged commands using a regular expression:
+```bash
+shlog list --limit 20
+```
 
+You can combine `--time` and `--limit`:
+
+```bash
+shlog list --time 2d --limit 20
+```
+
+---
+
+# 🔍 Search
+
+Search your command history using a regular expression.
+
+### Search commands
+
+```bash
 shlog search "docker.*build"
+```
 
-For example, this can match:
+This can match commands such as:
 
+```text
 docker build .
 docker compose build
 docker build -t my-app .
+```
 
-Search results can also be filtered using --limit, --all, and --time.
+### Search within a time period
 
-Limit search results
-shlog search "docker" --limit 50
-Search all commands
-shlog search "docker" --all
-Search within a time period
-shlog search "docker" --time 3d
+```bash
+shlog search "docker" --time 2d
+```
 
-Options can be combined:
+### Limit search results
 
-shlog search "docker.*build" --time 7d --limit 50
+```bash
+shlog search "docker" --limit 20
+```
 
-Or:
+### Combine options
 
-shlog search "docker.*build" --time 7d --all
-Ignore Commands
+```bash
+shlog search "docker.*build" --time 7d --limit 20
+```
 
-Some commands aren't useful to keep in your command history.
+Search options:
 
-You can add patterns to the ignore list.
+```text
+shlog search "pattern"
+shlog search "pattern" --time <duration>
+shlog search "pattern" --limit <number>
+shlog search "pattern" --time <duration> --limit <number>
+```
 
-Add an ignored pattern
-shlog ignore add "ls"
+---
 
-You can also ignore commands starting with a specific pattern:
+# 🗑️ Delete
 
-shlog ignore add "export "
+Delete commands matching a pattern.
 
-Once a pattern is added, matching commands won't be stored.
+> **Warning:** Delete operations permanently remove matching commands from the database.
 
-List ignored patterns
+### Delete matching commands
+
+```bash
+shlog delete "docker"
+```
+
+This deletes commands matching the specified pattern.
+
+### Delete matching commands within a time period
+
+```bash
+shlog delete "docker" --time 7d
+```
+
+### Limit the number of deletions
+
+Use `--limit` to restrict how many matching commands are deleted:
+
+```bash
+shlog delete "docker" --limit 10
+```
+
+### Delete the last N matching commands
+
+Use `--last` to delete only the most recent matching commands:
+
+```bash
+shlog delete "docker" --last 3
+```
+
+For example, if your history contains:
+
+```text
+docker build .
+docker run app
+docker build -t test .
+docker ps
+docker compose build
+```
+
+Then:
+
+```bash
+shlog delete "docker" --last 2
+```
+
+removes the two most recent commands matching `docker`.
+
+### Delete matching commands within a time period
+
+You can combine deletion filters:
+
+```bash
+shlog delete "docker" --time 2d
+```
+
+And limit the number of deleted commands:
+
+```bash
+shlog delete "docker" --time 2d --limit 10
+```
+
+---
+
+# 🚫 Ignore
+
+Ignore commands that you don't want `shlog` to store.
+
+Ignored patterns are checked before a command is inserted into the database.
+
+## Add patterns
+
+You can add multiple patterns in a single command:
+
+```bash
+shlog ignore add "ls" "cd" "pwd"
+```
+
+You can also use patterns to ignore a group of commands:
+
+```bash
+shlog ignore add "export " "alias "
+```
+
+Once a command matches an ignored pattern, it won't be logged.
+
+## Delete ignored patterns
+
+Remove one or multiple patterns:
+
+```bash
+shlog ignore delete "ls"
+```
+
+Multiple patterns:
+
+```bash
+shlog ignore delete "ls" "pwd" "cd"
+```
+
+## List ignored patterns
+
+Display all currently ignored patterns:
+
+```bash
 shlog ignore list
-Remove an ignored pattern
-shlog ignore remove "ls"
-Delete Commands
-Delete all commands
+```
 
-Use --all to permanently remove all logged commands:
+---
 
-shlog delete --all
-
-This removes all logged commands and reclaims the database storage.
-
-Warning: --all permanently deletes all logged commands.
-
-Example Workflow
-# View recent commands
-shlog list
-
-# View the last 50 commands
-shlog list --limit 50
-
-# View all commands
-shlog list --all
-
-# View commands from the last 3 days
-shlog list --time 3d
-
-# View the last 50 commands from the last 3 days
-shlog list --time 3d --limit 50
-
-# Search command history
-shlog search "docker.*build"
-
-# Search the last 50 matching commands
-shlog search "docker" --limit 50
-
-# Search all matching commands
-shlog search "docker" --all
-
---all
-
-## Database
+# 🗄️ Database
 
 `shlog` stores command history locally using SQLite.
+
+The database is stored in the user's local data directory:
+
+```text
+~/.local/share/commandsLog.db
+```
 
 Each command record contains:
 
@@ -312,67 +422,150 @@ Each command record contains:
 | `host`      | Hostname                          |
 | `shell`     | Shell used to execute the command |
 
-Ignored patterns are stored separately and checked before a command is inserted.
+Ignored patterns are stored separately and checked before commands are inserted.
 
-## Architecture
+No external database server is required.
 
-The v1 architecture is intentionally simple:
+---
 
-```text
-                ┌──────────────┐
-                │     Zsh      │
-                │    / Bash    │
-                └──────┬───────┘
-                       │
-                       ▼
-                Shell Integration
-                       │
-                       ▼
-                    shlog
-                       │
-                       ▼
-                 Ignore Check
-                  /         \
-             ignored       allowed
-                │             │
-                ▼             ▼
-             discard       SQLite
-                              │
-                    ┌─────────┼─────────┐
-                    ▼         ▼         ▼
-                   list     ignore    delete
-```
+# 🏗️ Architecture
 
-## Project Structure
-
-The project roughly follows this structure:
+The architecture is intentionally simple:
 
 ```text
-shlog/
-├── src/
-│   ├── main.rs
-│   ├── ...
-│   └── ...
-├── Cargo.toml
-├── Cargo.lock
-├── install.sh
-└── README.md
+                 ┌─────────────────┐
+                 │    Zsh / Bash   │
+                 └────────┬────────┘
+                          │
+                          ▼
+                 ┌─────────────────┐
+                 │Shell Integration│
+                 └────────┬────────┘
+                          │
+                          ▼
+                     ┌─────────┐
+                     │  shlog  │
+                     └────┬────┘
+                          │
+                          ▼
+                  ┌───────────────┐
+                  │ Ignore Check  │
+                  └───────┬───────┘
+                          │
+                 ┌────────┴────────┐
+                 │                 │
+              ignored            allowed
+                 │                 │
+                 ▼                 ▼
+              discard           SQLite
+                                   │
+                    ┌──────────────┼──────────────┐
+                    ▼              ▼              ▼
+                  list           search          delete
 ```
 
-`install.sh` provides a convenient way to build and install the application without manually configuring the shell integration.
+The application is split into a shell integration layer, CLI commands, database operations, and SQLite storage.
 
-## Project Status
+---
 
-`shlog` v1 focuses on four core operations:
+# 💡 Example Workflow
+
+Start by viewing your recent commands:
+
+```bash
+shlog list
+```
+
+Search for a command you used recently:
+
+```bash
+shlog search "docker.*build"
+```
+
+Search within the last two days:
+
+```bash
+shlog search "docker" --time 2d
+```
+
+Limit the results:
+
+```bash
+shlog search "docker" --limit 10
+```
+
+Ignore noisy commands:
+
+```bash
+shlog ignore add "ls" "pwd"
+```
+
+Check your ignored patterns:
+
+```bash
+shlog ignore list
+```
+
+Remove an ignored pattern:
+
+```bash
+shlog ignore delete "pwd"
+```
+
+Clean up matching commands:
+
+```bash
+shlog delete "docker" --last 3
+```
+
+Or delete matching commands from the last week:
+
+```bash
+shlog delete "docker" --time 7d
+```
+
+---
+
+# 🎯 Project Goals
+
+`shlog` is designed around a simple idea:
+
+> **Your shell history should be searchable, manageable, and actually useful.**
+
+The first version intentionally focuses on the essentials:
 
 ```text
-Log → List/Search → Ignore → Delete
+Log
+ │
+ ├── List
+ ├── Search
+ ├── Ignore
+ └── Delete
 ```
 
-The project is intentionally small and local. Commands are stored on the user's machine using SQLite, with no external service required.
+The project keeps everything local and avoids unnecessary services, accounts, or dependencies.
 
-Future versions may expand the command-management functionality, but the current version focuses on keeping the core workflow simple and reliable.
+---
 
-## License
+# 🛣️ Future
+
+The core functionality is intentionally kept small in the first version.
+
+Possible future improvements include:
+
+* Command sessions
+* Tags
+* Notes
+* Favorites
+* Statistics
+* Configuration management
+* Improved command discovery
+* More shell integrations
+
+These features are not required for the core workflow and can be introduced independently as the project evolves.
+
+---
+
+# 📄 License
 
 MIT License
