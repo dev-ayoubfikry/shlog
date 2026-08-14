@@ -10,7 +10,7 @@ pub fn execute(all: bool, limit: u32, time: Option<String>) {
     // If --all is true, set limit to 0 (which means no limit in our SQL query)
     let db_limit = if all { 0 } else { limit };
 
-    let records = match search::list_commands(&conn, db_limit, time.as_deref()) {
+    let records = match search::list_commands(&conn, db_limit, time.as_deref(),None) {
         Ok(r) => r,
         Err(e) => return eprintln!("Search Error: {}", e),
     };

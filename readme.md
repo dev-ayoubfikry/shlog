@@ -176,129 +176,125 @@ The command is then stored locally in SQLite unless it matches an ignored patter
 
 ### List commands
 
-Show the last 20 logged commands:
+Show all logged commands:
 
-```bash
-shlog list
-```
+shlog list --all
 
-### Show today's commands
+Limit results
 
-```bash
-shlog list --today
-```
+Use --limit to specify how many commands to display (default: 20):
 
-### Search commands
+shlog list --limit 50
+Show all commands
 
-Search for commands matching a regular expression:
 
-```bash
-shlog list --search "docker.*build"
-```
+Filter by time
+
+Use --time to show commands logged within a specific period.
+
+Supported units:
+
+m — minutes
+h — hours
+d — days
+
+For example:
+
+shlog list --time 30m
+shlog list --time 6h
+shlog list --time 3d
+
+You can combine --time with --limit:
+
+shlog list --time 3d --limit 50
+
+Or with --all:
+
+shlog list --time 3d --all
+Search commands
+
+Search logged commands using a regular expression:
+
+shlog search "docker.*build"
 
 For example, this can match:
 
-```text
 docker build .
 docker compose build
 docker build -t my-app .
-```
 
-### Show yesterday's commands
+Search results can also be filtered using --limit, --all, and --time.
 
-```bash
-shlog list --yesterday
-```
+Limit search results
+shlog search "docker" --limit 50
+Search all commands
+shlog search "docker" --all
+Search within a time period
+shlog search "docker" --time 3d
 
-You can combine it with `--limit`:
+Options can be combined:
 
-```bash
-shlog list --yesterday --limit 50
-```
+shlog search "docker.*build" --time 7d --limit 50
 
-## Ignore Commands
+Or:
+
+shlog search "docker.*build" --time 7d --all
+Ignore Commands
 
 Some commands aren't useful to keep in your command history.
 
 You can add patterns to the ignore list.
 
-### Add an ignored pattern
-
-```bash
+Add an ignored pattern
 shlog ignore add "ls"
-```
 
 You can also ignore commands starting with a specific pattern:
 
-```bash
 shlog ignore add "export "
-```
 
 Once a pattern is added, matching commands won't be stored.
 
-### List ignored patterns
-
-```bash
+List ignored patterns
 shlog ignore list
-```
-
-### Remove an ignored pattern
-
-```bash
+Remove an ignored pattern
 shlog ignore remove "ls"
-```
+Delete Commands
+Delete all commands
 
-## Delete Commands
+Use --all to permanently remove all logged commands:
 
-### Delete commands older than 30 days
-
-```bash
-shlog delete --older-than 30d
-```
-
-This removes commands older than the specified period.
-
-### Delete all commands
-
-```bash
 shlog delete --all
-```
 
-This wipes all logged commands and reclaims the database storage.
+This removes all logged commands and reclaims the database storage.
 
-> **Warning:** `--all` permanently deletes all logged commands.
+Warning: --all permanently deletes all logged commands.
 
-## Example Workflow
-
-```bash
+Example Workflow
 # View recent commands
 shlog list
 
+# View the last 50 commands
+shlog list --limit 50
+
+# View all commands
+shlog list --all
+
+# View commands from the last 3 days
+shlog list --time 3d
+
+# View the last 50 commands from the last 3 days
+shlog list --time 3d --limit 50
+
 # Search command history
-shlog list --search "docker.*build"
+shlog search "docker.*build"
 
-# Show today's commands
-shlog list --today
+# Search the last 50 matching commands
+shlog search "docker" --limit 50
 
-# Show yesterday's commands
-shlog list --yesterday --limit 50
+# Search all matching commands
+shlog search "docker" --all
 
-# Ignore noisy commands
-shlog ignore add "ls"
-shlog ignore add "export "
-
-# View ignored patterns
-shlog ignore list
-
-# Remove an ignored pattern
-shlog ignore remove "ls"
-
-# Clean up old history
-shlog delete --older-than 30d
-
-# Completely wipe command history
-shlog delete --all
-```
+--all
 
 ## Database
 

@@ -1,0 +1,15 @@
+-- src/sql/schema.sql
+CREATE TABLE IF NOT EXISTS commands (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    timestamp DATETIME DEFAULT CURRENT_TIMESTAMP,
+    command TEXT NOT NULL,
+    cwd TEXT NOT NULL,
+    exit_code INTEGER NOT NULL,
+    host TEXT NOT NULL,
+    shell TEXT NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS ignored_commands (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    pattern TEXT NOT NULL UNIQUE
+);

@@ -1,39 +1,32 @@
 use crate::db::{connection, delete};
 
-pub fn execute(older_than: Option<String>, all: bool) {
-    if all {
-        match connection::init_db() {
-            Ok(conn) => {
-                match delete::delete_all(&conn) {
-                    Ok(count) => println!("Deleted {} records.", count),
-                    Err(e) => eprintln!("Error: {}", e),
-                }
-            }
-            Err(e) => eprintln!("DB Error: {}", e),
-        }
-        return;
-    }
+pub fn execute(pattern: Option<String>, all: bool, last: Option<u32>, time: Option<String>) {
+    let conn = match connection::init_db() {
+        Ok(c) => c,
+        Err(e) => return eprintln!("DB Error: {}", e),
+    };
 
-    if let Some(duration) = older_than {
-        // Parse strings like "30d" or "15d"
-        if let Some(days_str) = duration.strip_suffix('d') {
-            if let Ok(days) = days_str.parse::<u32>() {
-                match connection::init_db() {
-                    Ok(conn) => {
-                        match delete::delete_older_than_days(&conn, days) {
-                            Ok(count) => println!("Deleted {} records older than {} days.", count, days),
-                            Err(e) => eprintln!("Error: {}", e),
-                        }
-                    }
-                    Err(e) => eprintln!("DB Error: {}", e),
-                }
-            } else {
-                eprintln!("Invalid duration format. Use a number followed by 'd' (e.g., 30d).");
-            }
+    // Because of Clap's conflicts_with, if `all` is true, `pattern` is guaranteed to be None.
+    let result = if all {
+        // shlog delete --all
+        delete::delete_all(&conn)
+    } else if let Some(p) = pattern {
+        if let Some(n) = last {
+            // shlog delete "pattern" --last 3
+            delete::delete_last_matching(&conn, &p, n)
+        } else if let Some(t) = time {
+            // shlog delete "pattern" --time 5h
+            delete::delete_by_pattern_and_time(&conn, &p, &t)
         } else {
-            eprintln!("Invalid duration format. Use a number followed by 'd' (e.g., 30d).");
+            // shlog delete "pattern" (deletes all matching the pattern)
+            delete::delete_by_pattern(&conn, &p)
         }
     } else {
-        eprintln!("Please specify what to delete. Use '--all' or '--older-than 30d'.");
+        return eprintln!("Invalid arguments. Usage:\n  shlog delete --all\n  shlog delete \"pattern\"\n  shlog delete \"pattern\" --last 3\n  shlog delete \"pattern\" --time 5h");
+    };
+
+    match result {
+        Ok(count) => println!("Deleted {} records.", count),
+        Err(e) => eprintln!("Error: {}", e),
     }
 }

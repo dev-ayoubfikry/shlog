@@ -30,56 +30,62 @@ enum Commands {
 
     /// List recent commands
     List {
-        /// Show all commands (ignore limit)
-        #[arg(long, conflicts_with = "limit")] // <--- ADD THIS
+        #[arg(long, conflicts_with = "limit")]
         all: bool,
-
-        /// Limit the number of results (default: 20)
-        #[arg(long, default_value_t = 20)]
+        #[arg(long, default_value_t = 50)]
         limit: u32,
-
-        /// Filter by time (e.g., "5h", "30m", "2d")
-        #[arg(long)]
+        #[arg(long, value_name = "TIME")]
         time: Option<String>,
     },
 
     /// Search commands using a regular expression
     Search {
-        /// The regex pattern to search for
+        #[arg(value_name = "PATTERN")]
         pattern: String,
-
-        /// Show all matching commands (ignore limit)
-        #[arg(long, conflicts_with = "limit")] // <--- ADD THIS
+        #[arg(long, conflicts_with = "limit")]
         all: bool,
-
-        /// Limit the number of results (default: 20)
-        #[arg(long, default_value_t = 20)]
+        #[arg(long, default_value_t = 50)]
         limit: u32,
-
-        /// Filter by time (e.g., "5h", "30m", "2d")
-        #[arg(long)]
+        #[arg(long, value_name = "TIME")]
         time: Option<String>,
     },
 
+    /// Delete logged commands
     Delete {
-        #[arg(long, value_name = "DURATION")]
-        older_than: Option<String>,
-        #[arg(long)]
+        #[arg(value_name = "PATTERN")]
+        pattern: Option<String>,
+        #[arg(long, conflicts_with_all = ["pattern", "last", "time"])]
         all: bool,
+        #[arg(long, value_name = "N", conflicts_with_all = ["all", "time"])]
+        last: Option<u32>,
+        #[arg(long, value_name = "TIME", conflicts_with_all = ["all", "last"])]
+        time: Option<String>,
     },
 
+    /// Manage ignored commands
     Ignore {
         #[command(subcommand)]
         action: IgnoreAction,
     },
 }
 
+// --- ADD THIS ENUM ---
 #[derive(Subcommand)]
 enum IgnoreAction {
-    Add { pattern: String },
-    Remove { pattern: String },
+    /// Add one or more patterns to the ignore list
+    Add {
+        /// Patterns to add (e.g., "ls" "cd" "pwd")
+        patterns: Vec<String>,
+    },
+    /// Delete one or more patterns from the ignore list
+    Delete {
+        /// Patterns to remove
+        patterns: Vec<String>,
+    },
+    /// List all ignored patterns
     List,
 }
+// ---------------------
 
 fn main() {
     let cli = Cli::parse();
@@ -97,15 +103,17 @@ fn main() {
         Commands::Search { pattern, all, limit, time } => {
             commands::search::execute(pattern, all, limit, time);
         }
-        Commands::Delete { older_than, all } => {
-            commands::delete::execute(older_than, all);
+        Commands::Delete { pattern, all, last, time } => {
+            commands::delete::execute(pattern, all, last, time);
         }
+        // --- UPDATE THIS MATCH ARM ---
         Commands::Ignore { action } => {
             match action {
-                IgnoreAction::Add { pattern } => commands::ignore::execute_add(pattern),
-                IgnoreAction::Remove { pattern } => commands::ignore::execute_remove(pattern),
+                IgnoreAction::Add { patterns } => commands::ignore::execute_add(patterns),
+                IgnoreAction::Delete { patterns } => commands::ignore::execute_delete(patterns),
                 IgnoreAction::List => commands::ignore::execute_list(),
             }
         }
+        // -----------------------------
     }
 }
